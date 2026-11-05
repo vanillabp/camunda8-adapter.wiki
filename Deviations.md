@@ -1,6 +1,6 @@
 Where this adapter does not deliver what VanillaBP's platform-wide contract promises. Each entry names the gap and,
 where there is one, what will close it. The full explanation lives in the adapter's
-[`README.md`](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md), which is
+[`README.md`](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md), which is
 linked per entry.
 
 Everything not listed here works as the [VanillaBP wiki](https://github.com/vanillabp/adapter-platform-integration/wiki)
@@ -70,7 +70,7 @@ Why both reasons are named every time: a cluster refuses a search with the same 
 storage or your credentials are not allowed to read what the adapter asks for. Nothing in that answer tells the two
 apart. So check the credentials where a cluster you know has secondary storage still says it cannot be searched.
 Suspect them too where an application which ran for weeks suddenly reports searches as an outage.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#what-needs-a-cluster-which-can-be-searched)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#what-needs-a-cluster-which-can-be-searched)
 
 ## An operation on a workflow this node never touched may not find it
 
@@ -82,14 +82,14 @@ running on several nodes without a shared adapter cache. An operation can reach 
 workflow nor received a delivery for it. That node has no such knowledge, and the operation fails with
 `WorkflowNotFoundException` while the cluster catches up.
 Retrying the business operation works, and so does providing a shared `WorkflowAdapterCache`.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#eventual-consistency-of-the-query-api)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#eventual-consistency-of-the-query-api)
 
 ## `cancelUserTask` is not supported
 
 No Camunda 8 cluster up to 8.9 offers a command to cancel a Camunda-managed user task by BPMN error. So the
 operation throws a helpful error which names your release line, instead of pretending to work. The task listeners it
 needs arrive with 8.10, so support for it can only ever come on a line built against 8.10 or later.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#cancel-user-task)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#cancel-user-task)
 
 ## `@TaskEvent CANCELED` arrives at the next wake-up of the workflow
 
@@ -130,7 +130,7 @@ What is left of the deviation is the timing. A workflow which walks into a timer
 boundary event produces no job, so nothing wakes your application up and the cancellation waits for whatever
 comes next: the next job of that workflow, the end of the workflow, or the next operation which names the
 task.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#task-cancellation-arrives-at-the-next-wake-up-not-at-the-moment)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#task-cancellation-arrives-at-the-next-wake-up-not-at-the-moment)
 
 ## A cancelled workflow reports no end before line 8.10
 
@@ -148,7 +148,7 @@ have gone with it.
 
 On every line, the notification does not name the end event which was reached. That is built into the design,
 since the listener sits on the process element and not on the end event.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#the-end-of-a-workflow)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#the-end-of-a-workflow)
 
 ## A business key is never read back
 
@@ -181,7 +181,7 @@ does, is the first half.
 Camunda 8 has no conditional start, catch or boundary events, and a model carrying one is rejected while deploying.
 Pushing a changed aggregate is still useful, since the cluster evaluates a gateway behind the current element
 against the values it was given. No fix is announced.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#conditional-events)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#conditional-events)
 
 ## An error nobody catches stops at an incident
 
@@ -195,7 +195,7 @@ incident named after an unhandled error event. If the error came from an error e
 that incident, because the model is wrong and not the data. An incident is the friendlier of the
 two answers a BPMS can give here, since it holds the instance at a place an operator can look at. Camunda 7
 gives the other one and ends the workflow quietly, measured and written down
-[there](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki/Deviations#an-error-nobody-catches-ends-the-workflow-as-completed).
+[there](https://github.com/vanillabp/camunda7-adapter/wiki/Deviations#an-error-nobody-catches-ends-the-workflow-as-completed).
 So this is a case where the same model behaves differently after a migration, and the operations side notices
 before the application does.
 
@@ -210,7 +210,7 @@ matching catch event. No incident is raised and the process simply carries on, s
 anybody to look at. An unhandled error leaves an incident on this cluster. A wrong escalation code does not: it is
 a modelling mistake which never announces itself. Camunda 7 is quiet about the same case, measured and
 written down
-[there](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki/Deviations#an-escalation-nobody-catches-is-simply-dropped),
+[there](https://github.com/vanillabp/camunda7-adapter/wiki/Deviations#an-escalation-nobody-catches-is-simply-dropped),
 so this is one thing a model does not gain by moving.
 
 VanillaBP cannot make up for it, and it is worth knowing how little it sees here. An escalation code is
@@ -240,7 +240,7 @@ goes to the cluster as you modelled it. Whether the cluster deploys it is answer
 reference, not here. A task drawn inside one is wired like any other task of its process.
 
 Camunda 7 runs the construct, measured and written down
-[there](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki/Deviations#a-transaction-subprocess-is-the-engines-alone),
+[there](https://github.com/vanillabp/camunda7-adapter/wiki/Deviations#a-transaction-subprocess-is-the-engines-alone),
 So this is one of the model questions to settle before a migration, not after it.
 
 Everywhere else in these wikis the word cancel means something else, above all in `cancelTask` and
@@ -265,7 +265,7 @@ the index and the total answer as usual. That needs the "Input element" field of
 name, and there is nothing to hand over. Where a `@WorkflowTask` method asks for the item of such an element, the
 deployment ends the boot and names the task, the element and the field. That holds for an element of a calling
 process as well, and the message then names the process the element stands in. No fix is announced.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#multi-instance)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#multi-instance)
 
 ## A timer's time zone is the cluster's answer
 
@@ -279,7 +279,7 @@ exactly as you modelled it.
 So a timer value which names no zone means whatever the cluster reads it as. Camunda's own timer documentation
 describes that, not this page. What VanillaBP can say is that the answer is not the same everywhere. On Camunda 7
 the engine runs in your JVM and reads such a value in the JVM's zone, measured and written down
-[there](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki/Deviations#a-timer-without-a-zone-counts-in-the-jvms-zone).
+[there](https://github.com/vanillabp/camunda7-adapter/wiki/Deviations#a-timer-without-a-zone-counts-in-the-jvms-zone).
 So a model moved between the two can fire at another moment without a line of it changing.
 
 A value carrying its own zone or offset is read the same way everywhere, and a point in time your application
@@ -295,7 +295,7 @@ certificate authority (CA) the cluster's TLS certificate is verified against
 (`override-authority`). That covers a private CA and a gateway answering under another name. The keystore and
 truststore of the `auth` block belong to the token request against the identity provider, not to the cluster. No
 fix is announced.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#client-certificates-for-the-cluster-connection)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#client-certificates-for-the-cluster-connection)
 
 ## Message deduplication lasts as long as the message TTL
 
@@ -321,7 +321,7 @@ This one is the longer of the two and lives in the cluster.
 Shortening the TTL does not end the window on time. The cluster forgets an expired message id on a sweep of its
 own, not at the moment it expires. Measured against `camunda/camunda:8.9.16` on 2026-08-27, a two-second TTL was still
 deduplicating five seconds later and forgotten after 75.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#message-deduplication-lasts-for-the-message-ttl)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#message-deduplication-lasts-for-the-message-ttl)
 
 ## A delivery can be late when its activation is lost on the way
 
@@ -345,7 +345,7 @@ dies of the lost delivery instead. The cluster writes an incident saying `Failed
 the user task stands in `CREATING`, where no command reaches it any more. The one retry is not a second attempt for a
 notification your handler failed. That one is still reported with no retries left, so the first failure raises the
 incident. What it costs you once is a new process version per model with a Camunda-managed user task, see
-[what the upgrade asks of you](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/UPGRADE.md#your-user-task-models-get-one-new-process-version).
+[what the upgrade asks of you](https://github.com/vanillabp/camunda8-adapter/blob/main/UPGRADE.md#your-user-task-models-get-one-new-process-version).
 
 A notification staying away far LONGER than the job timeout has been seen once and is not explained by either
 case. If you see it, check what the cluster says about the job at that moment. A job which is gone reached
@@ -353,7 +353,7 @@ somebody. A job it still reports as `CREATED` has not been answered yet. It may 
 worker may hold it right now: the job search does not show an activation. Measured against
 `camunda/camunda:8.10.7`: half a minute after a worker took a job, the search still listed it as `CREATED`, with
 an empty worker and no deadline.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#a-job-activated-for-a-worker-which-never-saw-it)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#a-job-activated-for-a-worker-which-never-saw-it)
 
 ## An element another runtime serves is not checked
 
@@ -375,7 +375,7 @@ Two halves of the topic are covered differently. An OUTBOUND connector carries a
 rule is about. An INBOUND connector, on a start event or an intermediate catch event, carries none. It correlates
 through a `bpmn:message`, so this version treats it like any other message element. Under `use-prefix` its
 message name is prefixed like every other. Nothing is announced for it yet.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#elements-another-runtime-serves)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#elements-another-runtime-serves)
 
 ## The job worker flavour of an ad-hoc subprocess is not served
 
@@ -398,7 +398,7 @@ element id lets it pass. A process none of your classes claims is not looked at,
 [a process nobody claims](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-process-somebody-else-serves).
 An element carrying a `zeebe:modelerTemplate` is silently left alone as well. That is exactly what the Camunda AI
 agent is, and a connector runtime owns its job type.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#ad-hoc-subprocesses)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#ad-hoc-subprocesses)
 
 ## A listener whose job type no method names needs a line where you claim the process
 
@@ -419,7 +419,7 @@ The job type cannot say who answers it, which is why your configuration has to. 
 says it for you: a listener on a job element built from an element template, which is a connector. Such an element
 belongs to the runtime which owns it, and its listener is named in a WARN of its own. On a user task a template does
 not count, because the Camunda Modeler sets one there to preset a form or an assignee.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#listeners-somebody-modelled)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#listeners-somebody-modelled)
 
 ## A user task a job worker serves is not accepted, and refused where you claim the process
 
@@ -445,7 +445,7 @@ with a worker of their own.
 One element has this shape and is still not refused. Give the element a `zeebe:taskDefinition` naming the job type
 of a worker of YOURS, and the check passes over it. The element is then yours to serve. VanillaBP notifies nobody
 about it and completes nothing of it, and it is no longer a user task of VanillaBP's.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#task-processing)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#task-processing)
 
 ## A job type written as an expression is refused where you claim the process
 
@@ -471,7 +471,7 @@ method of that name. Where the work differs from workflow to workflow, let the m
 workflow aggregate it is handed. That is where the data your expression reads comes from anyway.
 Or leave the element to the runtime which does serve it: give the ELEMENT a `zeebe:modelerTemplate`
 and allow such elements. After that nothing here asks about its job type.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#a-job-type-has-to-be-a-name-not-an-expression)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#a-job-type-has-to-be-a-name-not-an-expression)
 
 ## A form reference written as an expression is refused where you claim the process
 
@@ -486,7 +486,7 @@ process does not deploy. Your application does not start, and the message names 
 you typed it. A process none of your classes claims is not looked at. Write a fixed name and a `@WorkflowTask` method
 of that name. Where the form to show differs from workflow to workflow, model one user task per form behind a gateway,
 or keep one name and let your task list choose the form from the data of the workflow.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#a-form-reference-has-to-be-a-name-as-well)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#a-form-reference-has-to-be-a-name-as-well)
 
 ## A native image decodes gzip and deflate only
 
@@ -496,7 +496,7 @@ on purpose. Otherwise the missing libraries would end the image build, because a
 a reachable method names. Adding `zstd-jni` or `brotli4j` to the application does not bring them back. Camunda serves
 its REST API gzip-compressed, and the client asks the cluster for what it can decode, so this shows up as a slightly
 larger response body and nothing else. On the JVM nothing changes.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#native-images)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#native-images)
 
 ## Compensation handlers run in no fixed order
 
@@ -528,7 +528,7 @@ iterations produced one handler job. No fix is announced.
 A compensation handler is a service task, and every service task is a job here. So each handler gets its
 own transaction, like any other task. Camunda 7 does the opposite: it runs all
 handlers of a throw event in one transaction, and a failing handler makes all of them run again, see
-[A compensation runs in one transaction](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki/Deviations#a-compensation-runs-in-one-transaction).
+[A compensation runs in one transaction](https://github.com/vanillabp/camunda7-adapter/wiki/Deviations#a-compensation-runs-in-one-transaction).
 Here a failed handler runs again only where its task writes `retries`, see
 [A task is retried only where the model asks for it](Configuration#a-task-is-retried-only-where-the-model-asks-for-it).
 
@@ -542,7 +542,7 @@ runs a second time only if its task writes `retries`.
 So write each handler so that it can stand alone. When the refund fails, the booking is already cancelled,
 and nothing undoes that cancellation. A handler which only makes sense if another one also succeeded
 needs that order drawn in the model.
-[Details](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/README.md#ad-hoc-subprocesses)
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#ad-hoc-subprocesses)
 
 ## A standard loop is refused while deploying
 
@@ -550,14 +550,14 @@ Camunda 8 has no standard loop. An activity carrying `standardLoopCharacteristic
 draws to repeat one activity while a condition holds, deploys on the cluster without a word and then runs
 exactly once. There is no error, no incident and no log line, measured on 8.8.39, 8.9.21 and 8.10.0-rc1.
 Camunda 7 does the same, see its
-[Deviations page](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki/Deviations#a-standard-loop-is-refused-while-deploying).
+[Deviations page](https://github.com/vanillabp/camunda7-adapter/wiki/Deviations#a-standard-loop-is-refused-while-deploying).
 
 The adapter closes the gap. It refuses a model with a standard loop while deploying it, where a
 `@WorkflowService` class claims the process, and the boot ends there. The message names the activity, the
 BPMN process and the workflow module, and it names the two forms which do repeat an activity: a loop in the
 sequence flow, or a multi-instance activity, where `@MultiInstanceElement`, `@MultiInstanceIndex` and
 `@MultiInstanceTotal` work. A model which deployed in version 1 does not deploy any more, see
-[the upgrade notes](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/UPGRADE.md#a-standard-loop-in-your-model-ends-the-boot).
+[the upgrade notes](https://github.com/vanillabp/camunda8-adapter/blob/main/UPGRADE.md#a-standard-loop-in-your-model-ends-the-boot).
 A process nobody claims is somebody else's model and is not looked at.
 
 A version the cluster already holds cannot be changed, so it is not refused. Where workflows still run on

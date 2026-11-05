@@ -75,7 +75,7 @@ not lease: such a task is completed in phase two by a dispatcher holding no toke
 does not lease although the application configured it to. That causes the starvation which
 [`job-lease`](Configuration#a-job-somebody-else-holds) exists to prevent: two components serve one job type with
 different opinions about the lease. Why there is no default, and what a lease costs a rollback, is in
-[decision 36](https://github.com/camunda-community-hub/vanillabp-camunda8-adapter/blob/main/DECISIONS.md#36-a-job-this-adapter-holds-from-the-activation-to-the-answer-leases-it-and-the-application-says-whether).
+[decision 36](https://github.com/vanillabp/camunda8-adapter/blob/main/DECISIONS.md#36-a-job-this-adapter-holds-from-the-activation-to-the-answer-leases-it-and-the-application-says-whether).
 
 `open` opens the worker and counts it among the workers of this adapter id. If you leave it out and call
 `builder.open()` yourself, the worker runs, but it is a connection nobody counted. The workers of one client share its

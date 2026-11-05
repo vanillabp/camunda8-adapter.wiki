@@ -4,7 +4,7 @@ JSON like every other. Instead there is a short list of values the cluster chang
 refuses outright.
 
 The four questions below are the ones every adapter wiki answers, in the same order, so you can lay two BPMS next
-to each other: [Camunda 7](https://github.com/camunda-community-hub/vanillabp-camunda7-adapter/wiki/What-becomes-of-a-shared-value)
+to each other: [Camunda 7](https://github.com/vanillabp/camunda7-adapter/wiki/What-becomes-of-a-shared-value)
 and the [Process-Engine-API](https://github.com/vanillabp/process-engine-api-adapter/wiki/What-becomes-of-a-shared-value).
 
 1. [What the platform decided before the BPMS sees anything](#what-the-platform-decided-before-the-bpms-sees-anything)<br>
