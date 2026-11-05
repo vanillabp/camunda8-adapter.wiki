@@ -166,7 +166,7 @@ The cluster this adapter is tested against is published:
 
 ```xml
 <dependency>
-  <groupId>org.camunda.community.vanillabp</groupId>
+  <groupId>io.vanillabp</groupId>
   <artifactId>camunda8-adapter-test-support</artifactId>
   <version>2.0.0-8.10</version>
   <scope>test</scope>

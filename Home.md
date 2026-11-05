@@ -67,7 +67,7 @@ integration:
 
 ```xml
 <dependency>
-  <groupId>org.camunda.community.vanillabp</groupId>
+  <groupId>io.vanillabp</groupId>
   <artifactId>camunda8-adapter-spring-boot</artifactId>
   <version>2.0.0-8.10</version>
 </dependency>
@@ -84,7 +84,7 @@ Both VanillaBP and the adapter are Quarkus extensions, so both have to be added 
   <version>2.0.0</version>
 </dependency>
 <dependency>
-  <groupId>org.camunda.community.vanillabp</groupId>
+  <groupId>io.vanillabp</groupId>
   <artifactId>camunda8-adapter-quarkus</artifactId>
   <version>2.0.0-8.10</version>
 </dependency>
@@ -321,9 +321,8 @@ minor. It makes a feature which only the new cluster has available before that c
 a pre-release itself (`2.x.y-8.11-alpha1`). Take it only where the cluster is not in production yet.
 
 Snapshots carry the line as well: `2.0.0-8.8-SNAPSHOT`, `2.0.0-8.9-SNAPSHOT` and `2.0.0-8.10-SNAPSHOT`. So you
-can try your line before it is released. They are in the GitHub Packages registry of this repository,
-`https://maven.pkg.github.com/vanillabp/camunda8-adapter`, which needs a token with
-`read:packages` even for reading.
+can try your line before it is released. They are in the snapshot repository of Maven Central,
+`https://central.sonatype.com/repository/maven-snapshots/`, which needs no token for reading.
 
 ## The Camunda client
 
