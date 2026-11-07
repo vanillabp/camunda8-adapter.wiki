@@ -1701,9 +1701,9 @@ is there to prevent. Lower `request-timeout` where restarts have to be quicker, 
 ### When the cluster says it is busy
 
 A Camunda 8 cluster which cannot keep up rejects commands rather than queueing them. On gRPC that arrives as
-`RESOURCE_EXHAUSTED`, on REST as HTTP 503 with the same name as its title. Nothing in the Camunda client repeats
-either of them. Its gRPC retry policy is off by default, and switching it on is a channel setting which does nothing
-for REST, the transport this adapter prefers. Measured against a single node, 19,433 of 20,000 commands came back
+`RESOURCE_EXHAUSTED`, on REST as HTTP 503 with the same name as its title. On REST, the transport this adapter
+prefers, the Camunda client repeats a 503 once, one second later or after the `Retry-After` the cluster names.
+On gRPC it repeats nothing, because its retry policy is off by default. Measured against a single node, 19,433 of 20,000 commands came back
 rejected at the caller. [(why)](https://github.com/vanillabp/camunda8-adapter/blob/main/DECISIONS.md#9-what-a-job-command-may-repeat-and-how-long-it-may-keep-trying)
 
 For everything VanillaBP sends after a commit, that does no harm, because the outbox repeats it. The command a job
@@ -1722,8 +1722,14 @@ Retrying past it would hand the job to another worker while this one is still pu
 The second is a count of five attempts, with waits of 50, 80, 128, 205 and 328 milliseconds between them. The waits
 grow by a factor of 1.6, with a tenth of random jitter, under a ceiling of five seconds which the sequence never
 reaches. These numbers are the client's own, taken from its activation backoff, so that backoff means one thing here
-and not two. The small count keeps the whole sequence below half a second, and that is the point: a waiting handler
-occupies one of the `worker-threads` execution slots, and a slot which waits delivers nothing.
+and not two. The small count keeps the adapter's own waits below half a second, and that is the point: a waiting handler
+occupies one of the `worker-threads` execution slots, and a slot which waits delivers nothing. On REST the client
+repeats each of the five attempts once more after a second, so there the whole sequence sends ten requests and
+takes about five and a half seconds.
+
+The check a task makes before the transaction of its handler commits waits out a busy cluster in the same way,
+with the same five attempts. If the cluster is still busy after them, the transaction rolls back as before. A
+deployment at boot needs no such wait: the cluster always takes a deployment, even when it is busy.
 
 Once the bound is reached the adapter logs a WARN naming the job, the task and what stopped the retry, and then fails
 the job exactly the way it did before. The retry changes how hard the adapter works to avoid that ending, nothing
