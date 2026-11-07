@@ -1703,13 +1703,29 @@ is there to prevent. Lower `request-timeout` where restarts have to be quicker, 
 A Camunda 8 cluster which cannot keep up rejects commands rather than queueing them. On gRPC that arrives as
 `RESOURCE_EXHAUSTED`, on REST as HTTP 503 with the same name as its title. On REST, the transport this adapter
 prefers, the Camunda client repeats a 503 once, one second later or after the `Retry-After` the cluster names.
-On gRPC it repeats nothing, because its retry policy is off by default. Measured against a single node, 19,433 of 20,000 commands came back
-rejected at the caller. [(why)](https://github.com/vanillabp/camunda8-adapter/blob/main/DECISIONS.md#9-what-a-job-command-may-repeat-and-how-long-it-may-keep-trying)
+On gRPC it repeats nothing, because its retry policy is off by default. [(why)](https://github.com/vanillabp/camunda8-adapter/blob/main/DECISIONS.md#9-what-a-job-command-may-repeat-and-how-long-it-may-keep-trying)
+
+Not every command is refused. The cluster keeps a list of commands it always takes, and the completion and the
+failure of a job are on it on 8.8, 8.9 and 8.10. The BPMN error and the change of a job timeout are not on it, and
+the completion of a user task is not on it on 8.10. Measured with a request limit of one, in bursts of 300 per
+command, over REST and gRPC:
+
+| Command              | 8.8 and 8.9      | 8.10             |
+|----------------------|------------------|------------------|
+| job completion       | all taken        | all taken        |
+| job failure          | all taken        | all taken        |
+| BPMN error           | most refused     | most refused     |
+| job timeout change   | most refused     | most refused     |
+| user task completion | all taken        | most refused     |
+
+A completion can still fail on a cluster in trouble, only not because of the request limit. A broker short of disk
+space refuses every command, a partition on 8.10 refuses every write while it hands its leadership over, and a
+request may get no answer in time.
 
 For everything VanillaBP sends after a commit, that does no harm, because the outbox repeats it. The command a job
-handler sends BACK to the cluster had nobody to repeat it, and that one hurts. The completion of a task whose work
-was already committed used to end up in the client's fail path, so a busy cluster cost the job one of its
-retries. Under sustained load it walked a job into an incident although every attempt of it had succeeded.
+handler sends BACK to the cluster had nobody to repeat it, and that one hurts. A refused BPMN error or lock renewal,
+or a completion of committed work which got no answer, used to end up in the client's fail path, and the job lost
+one of its retries for nothing.
 
 The adapter repeats those commands itself now, all four of them: the completion of a job, the BPMN error of a
 `TaskException`, the fail command and the lock renewal of an open asynchronous task. Two limits bound the repetition,
