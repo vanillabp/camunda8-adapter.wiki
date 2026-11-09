@@ -18,6 +18,8 @@ Looking for a key you had in VanillaBP 1? It is still documented, in the migrati
    The address of your cluster and the transport the adapter talks to it over.
 1. [Proving who you are](#proving-who-you-are)<br>
    The authentication modes a cluster offers, and which keys each of them needs.
+1. [Client settings without a key](#client-settings-without-a-key)<br>
+   Where to look up which settings of the Camunda client the adapter passes on, and where new ones turn up.
 1. [The BPMN model for Camunda 8](#the-bpmn-model-for-camunda-8)<br>
    What your model has to carry so this cluster wires it, what the adapter injects for you, and the
    listeners it serves only where you ask for it.
@@ -202,6 +204,19 @@ The one exception keeps existing deployments running. An adapter which authentic
 credentials in its environment sets no provider at all, so the client builds its own from those variables exactly
 as before. The startup line says so. Move the values into the `auth` block, and the configuration describes the
 application again.
+
+## Client settings without a key
+
+The adapter builds the Camunda client itself and passes on only some of its settings. The file
+[`client-configuration-inventory.yml`](https://github.com/vanillabp/camunda8-adapter/blob/main/client-configuration-inventory.yml)
+in the repository lists all of them, for every release line. For each setting it says which key of this page sets
+it, that the adapter sets it itself, or why you do not need it. It also names the property of Camunda's Spring Boot
+starter which you may know, next to the key of the adapter which replaces it.
+
+When a new client version of a release line brings a setting which the file does not list, a check opens an issue
+labelled `client-configuration` in the repository. You find these issues in the
+[project of the Camunda 8 adapter](https://github.com/orgs/vanillabp/projects/4). If you need one of these
+settings, say so there.
 
 ## The BPMN model for Camunda 8
 
