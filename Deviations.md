@@ -26,6 +26,7 @@ looks like in VanillaBP.
 1. [The job worker flavour of an ad-hoc subprocess is not served](#the-job-worker-flavour-of-an-ad-hoc-subprocess-is-not-served)
 1. [A listener whose job type no method names needs a line where you claim the process](#a-listener-whose-job-type-no-method-names-needs-a-line-where-you-claim-the-process)
 1. [A user task a job worker serves is not accepted, and refused where you claim the process](#a-user-task-a-job-worker-serves-is-not-accepted-and-refused-where-you-claim-the-process)
+1. [Migrating instances from job-based user tasks](#migrating-instances-from-job-based-user-tasks)
 1. [A job type written as an expression is refused where you claim the process](#a-job-type-written-as-an-expression-is-refused-where-you-claim-the-process)
 1. [A form reference written as an expression is refused where you claim the process](#a-form-reference-written-as-an-expression-is-refused-where-you-claim-the-process)
 1. [A native image decodes gzip and deflate only](#a-native-image-decodes-gzip-and-deflate-only)
@@ -442,10 +443,66 @@ Your application does not start, and the message names the process, the elements
 in and the ways out. A process none of your classes claims is not looked at: whoever owns it may serve such a job
 with a worker of their own.
 
-One element has this shape and is still not refused. Give the element a `zeebe:taskDefinition` naming the job type
-of a worker of YOURS, and the check passes over it. The element is then yours to serve. VanillaBP notifies nobody
-about it and completes nothing of it, and it is no longer a user task of VanillaBP's.
+The message is short. It names the element, says how to fix it in the Modeler (choose "Camunda user task" as the
+implementation and set "External form reference" to the task definition of your `@WorkflowTask` method), and it says
+that older versions which the cluster already holds may keep the shape:
+
+> Camunda 8 adapter 'c8' does not deploy BPMN process 'LegacyUserTaskProcess' of workflow module 'test-app': user
+> task 'manualMatching' has no 'zeebe:userTask'. Such a user task is served by a job worker (the way older Camunda
+> Modelers and VanillaBP up to 1.6.3 drew it), and this adapter does not serve that shape. Fix the model: open the
+> element in the Modeler, choose "Camunda user task" as its implementation (this writes '<zeebe:userTask />') and set
+> 'External form reference' to 'manualMatching', the task definition of the @WorkflowTask method which serves it. If
+> that work is not done any more, take the element out of the model. Older versions of this process which the
+> cluster already holds may keep this shape; they are not refused. Open right now: 1 job(s) of type
+> 'io.camunda.zeebe:userTask', as far as the search index of the cluster knows (it runs a little behind the engine).
+> Details: https://github.com/vanillabp/camunda8-adapter/wiki/Deviations#a-user-task-a-job-worker-serves-is-not-accepted-and-refused-where-you-claim-the-process
+
+A user task which carries a `zeebe:taskDefinition` of its own is passed over by this check. But the cluster ignores
+a job type on a user task: it still hands out a job of type `io.camunda.zeebe:userTask` for the element (measured
+against Camunda 8.10). So no worker which subscribes to the job type of the model gets that job. If a
+`@WorkflowTask` method names that job type, the boot ends and says exactly that, instead of saying that the method
+matches no task.
 [Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#task-processing)
+
+An OLDER version which the cluster holds may keep the shape, and it is not refused: nobody can change a model the
+cluster already holds. Where workflows still run on such a version, the start warns about it in the block
+"DEPLOYED VERSIONS", names the version and its user tasks, and says how to move those workflows, see
+[the next section](#migrating-instances-from-job-based-user-tasks).
+
+## Migrating instances from job-based user tasks
+
+A workflow which runs on an older version with a user task a job worker serves waits at that user task until
+somebody finishes its job of type `io.camunda.zeebe:userTask`. VanillaBP does not. Move such workflows in
+Camunda Operate to a version of the process which already uses Camunda user tasks (`zeebe:userTask`). We measured
+both steps against Camunda 8.10:
+
+1. **Migrate.** In Operate, open the process instances of the old version and choose "Migrate". Choose the new
+   version as target and map the old user task to the Camunda user task of the new version. A workflow which has
+   not reached the user task yet is done after this step: when it gets there, the new version creates a Camunda
+   user task, and VanillaBP delivers it to your `@WorkflowTask` method.
+2. **Modify the instances which already stand at the user task.** The migration cancels the old job and creates the
+   Camunda user task, but without running its `creating` listeners. So VanillaBP never hears of that task, and your
+   `@WorkflowTask` method is not called. For each such instance, open it in Operate, choose "Modify instance", cancel
+   the token in the user task and add a new token at the same user task. The new token creates the user task again,
+   this time with its listeners, and VanillaBP delivers it.
+
+What the start says about such a version, from the same measurement:
+
+> Version 1 of this BPMN process, which the cluster still holds, has user task(s) without 'zeebe:userTask':
+> 'manualMatching'. A job worker serves such a user task, and VanillaBP does not. 1 workflow(s) still run on version
+> 1, and each of them which reaches such a user task waits there until somebody finishes its job of type
+> 'io.camunda.zeebe:userTask' outside of this application. Open right now: 1 job(s) of type
+> 'io.camunda.zeebe:userTask', as far as the search index of the cluster knows (it runs a little behind the engine).
+> Migrate those process instances in Camunda Operate to a newer version of this process which already uses Camunda
+> user tasks ('zeebe:userTask'), such as version 2 which this application deployed. For a process instance which
+> already stands at such a user task, the migration alone is not enough: the cluster creates the Camunda user task
+> without running its 'creating' listeners, so VanillaBP never hears of it. For those, cancel the token in the user
+> task and add a new one at the same user task after the migration, in Operate with "Modify instance" (process
+> instance modification). Nothing in your current model needs to change. Details:
+> https://github.com/vanillabp/camunda8-adapter/wiki/Deviations#migrating-instances-from-job-based-user-tasks
+
+The jobs of such user tasks are not counted as open tasks without a delivery record ("STORED STATE"): this adapter
+never delivers them, so no delivery can run a method a second time.
 
 ## A job type written as an expression is refused where you claim the process
 

@@ -276,10 +276,11 @@ for it and runs no check on it ([a process nobody claims](https://github.com/van
   element. That class says your application stands in for the process. The message names the process, the
   elements, which of the two shapes each of them is, and the ways out: make the user task a Camunda-managed one
   whose external form reference names the task definition of your `@WorkflowTask` method, or take the element out
-  of the model. Where a worker of your own serves the element, give it a `zeebe:taskDefinition` naming that
-  worker's job type, and the check skips it. The element is then yours to serve and no longer a VanillaBP user
-  task, so nothing notifies you about it and nothing completes it. A BPMN process none of your classes claims is
-  not looked at. The message says how many tasks are open on the elements right now. That number comes from the
+  of the model. A user task with a `zeebe:taskDefinition` of its own is skipped by the check, but the cluster
+  ignores that job type and still hands out a job of type `io.camunda.zeebe:userTask`; if a `@WorkflowTask` method
+  names that job type, the boot ends and says so. Older versions which the cluster holds may keep the shape, see
+  [migrating instances from job-based user tasks](Deviations#migrating-instances-from-job-based-user-tasks). A BPMN
+  process none of your classes claims is not looked at. The message says how many tasks are open on the elements right now. That number comes from the
   cluster's search index. It counts the jobs of the element's job type which the index has not yet seen end, so it
   falls to zero as the tasks are worked off. The plain total of that search never did, because the index keeps a
   job after it is over. The number is close but not exact. An exporter feeds the index, and the index runs behind
