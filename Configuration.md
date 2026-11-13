@@ -229,7 +229,7 @@ expects of the model [(why)](https://github.com/vanillabp/camunda8-adapter/blob/
 |---|---|---|
 | service, send, business-rule and script task | the **`zeebe:taskDefinition` type** | set *Task definition → Type* to the `@WorkflowTask` method's task definition, which defaults to the method name |
 | user task | the **EXTERNAL form reference** of a Camunda-managed user task (`zeebe:userTask`) | the convention of VanillaBP 1 since its release 1.7.0, which is where the external reference replaced the older `formKey` of a job-worker user task; the adapter adds the lifecycle listeners itself, and a user task still modelled the older way is not accepted, see below. A user task of a process your application claims needs a `@WorkflowTask` method, as in VanillaBP 1, or `implemented-externally: true` where a task list works it off on purpose ([a task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves)); without either the boot ends with the line to add |
-| message catch event, message boundary event, receive task | the message name | **no `zeebe:subscription` correlation key has to be modelled**, see below |
+| message catch event, message boundary event, receive task, message start event of an event subprocess | the message name | **no `zeebe:subscription` correlation key has to be modelled**, see below |
 | message start event | the message name | `startWorkflowByMessage` publishes with an empty correlation key, and only a message which starts the process of the calling `ProcessService` is accepted, see below |
 | ad-hoc subprocess | nothing your application owns | the element is not a task of yours and gets no `@WorkflowTask` method; the activities inside it carry their own task definitions and are wired like any other task, and which of them run is decided by `zeebe:adHoc activeElementsCollection`, see below |
 
@@ -290,7 +290,9 @@ for it and runs no check on it ([a process nobody claims](https://github.com/van
 - **Message subscriptions are injected.** Camunda 8 matches a message to a workflow by a correlation key, and the
   model has to say where that key comes from. So at deployment the adapter injects the expression
   `=<aggregate-ID variable>` into every message subscription which has none. An expression you modelled yourself
-  stays untouched, which is why version-1 models deploy unchanged. Where you use
+  stays untouched, which is why version-1 models deploy unchanged. The start event of an event subprocess counts as
+  such a subscription. It waits inside a running workflow, so the cluster needs a correlation key for it, and the
+  adapter injects one. Only a message start event of the process itself gets none, because it starts a new workflow. Where you use
   [correlation ids](https://github.com/vanillabp/adapter-platform-integration/wiki/Message-correlation#correlation-ids-several-occurrences-of-the-same-message),
   model the expression explicitly: the id becomes the message's correlation key, and the injected default targets
   the aggregate ID. Without an id, every waiting occurrence of that message name in the workflow subscribes with the
