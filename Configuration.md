@@ -264,9 +264,9 @@ for it and runs no check on it ([a process nobody claims](https://github.com/van
   classes claims is not looked at.
 - **A user task the way version 1 modelled it is not accepted, and your application says so at boot.** Up to its
   release 1.6.3 VanillaBP modelled a user task as a plain BPMN user task carrying a `formKey`. A user task without
-  `zeebe:userTask` is a user task a JOB WORKER serves, and this adapter takes a user task only where the cluster
-  manages it. Only the shape of the element counts. Nothing asks whether some worker on your cluster would fetch
-  the job, because your model already says who serves the task. The element is refused, not left alone, because
+  `zeebe:userTask` is a user task a JOB WORKER serves. Camunda deprecated it, and in a process you claim this
+  adapter allows only Camunda user tasks. Only the shape of the element counts. Nothing asks whether some worker
+  on your cluster would fetch the job, because your model already says who serves the task. The element is refused, not left alone, because
   of what this shape would cost you. The cluster hands out a job of type `io.camunda.zeebe:userTask`, and this
   version opens no worker for that job type. So a workflow which reaches such an element stays there, with no
   incident, until something takes the job ([a job nobody fetches](#a-job-nobody-fetches)). Nothing tells your
@@ -276,9 +276,9 @@ for it and runs no check on it ([a process nobody claims](https://github.com/van
   element. That class says your application stands in for the process. The message names the process, the
   elements, which of the two shapes each of them is, and the ways out: make the user task a Camunda-managed one
   whose external form reference names the task definition of your `@WorkflowTask` method, or take the element out
-  of the model. A user task with a `zeebe:taskDefinition` of its own is skipped by the check, but the cluster
-  ignores that job type and still hands out a job of type `io.camunda.zeebe:userTask`; if a `@WorkflowTask` method
-  names that job type, the boot ends and says so. Older versions which the cluster holds may keep the shape, see
+  of the model. A user task with a `zeebe:taskDefinition` of its own is refused as well: the cluster ignores that
+  job type and still hands out a job of type `io.camunda.zeebe:userTask`. If you really want a job, model a service
+  task. Older versions which the cluster holds may keep the shape, see
   [migrating instances from job-based user tasks](Deviations#migrating-instances-from-job-based-user-tasks). A BPMN
   process none of your classes claims is not looked at. The message says how many tasks are open on the elements right now. That number comes from the
   cluster's search index. It counts the jobs of the element's job type which the index has not yet seen end, so it

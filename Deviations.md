@@ -424,12 +424,13 @@ not count, because the Camunda Modeler sets one there to preset a form or an ass
 
 ## A user task a job worker serves is not accepted, and refused where you claim the process
 
-Camunda 8 knows two kinds of user task. A Camunda-managed one carries `zeebe:userTask`, and the cluster manages it.
+Camunda 8 knows two kinds of user task. A Camunda user task carries `zeebe:userTask`, and the cluster manages it.
 That is the one this adapter serves, see [the BPMN model](Configuration#the-bpmn-model-for-camunda-8). The other
-kind has no `zeebe:userTask` and a job worker serves it, with a job of `io.camunda.zeebe:userTask`. VanillaBP 1
-modelled exactly that up to its release 1.6.3 and read the task definition off the `formKey`. **This adapter does
-not accept that shape.** To the adapter, a user task without `zeebe:userTask` is the same element whether or not it
-carries a `formKey`, and whether or not some worker on the cluster would fetch the job. The model says a job worker
+kind has no `zeebe:userTask` and a job worker serves it, with a job of `io.camunda.zeebe:userTask`. Camunda
+deprecated this kind. VanillaBP 1 modelled exactly that up to its release 1.6.3 and read the task definition off
+the `formKey`. **In a process you claim, this adapter allows only Camunda user tasks.** To the adapter, a user task
+without `zeebe:userTask` is the same element whether or not it carries a `formKey`, whether or not it names a job
+type of its own, and whether or not some worker on the cluster would fetch the job. The model says a job worker
 serves the task, and that is already the answer.
 
 It is refused, not left alone, because of what the shape would cost you. A workflow which reaches such an element
@@ -449,19 +450,19 @@ that older versions which the cluster already holds may keep the shape:
 
 > Camunda 8 adapter 'c8' does not deploy BPMN process 'LegacyUserTaskProcess' of workflow module 'test-app': user
 > task 'manualMatching' has no 'zeebe:userTask'. Such a user task is served by a job worker (the way older Camunda
-> Modelers and VanillaBP up to 1.6.3 drew it), and this adapter does not serve that shape. Fix the model: open the
-> element in the Modeler, choose "Camunda user task" as its implementation (this writes '<zeebe:userTask />') and set
-> 'External form reference' to 'manualMatching', the task definition of the @WorkflowTask method which serves it. If
-> that work is not done any more, take the element out of the model. Older versions of this process which the
-> cluster already holds may keep this shape; they are not refused. Open right now: 1 job(s) of type
-> 'io.camunda.zeebe:userTask', as far as the search index of the cluster knows (it runs a little behind the engine).
+> Modelers and VanillaBP up to 1.6.3 drew it). Camunda deprecated it, and this adapter does not serve that shape.
+> Fix the model: open the element in the Modeler, choose "Camunda user task" as its implementation (this writes
+> '<zeebe:userTask />') and set 'External form reference' to 'manualMatching', the task definition of the
+> @WorkflowTask method which serves it. If that work is not done any more, take the element out of the model. Older
+> versions of this process which the cluster already holds may keep this shape; they are not refused. Open right
+> now: 1 job(s) of type 'io.camunda.zeebe:userTask', as far as the search index of the cluster knows (it runs a
+> little behind the engine).
 > Details: https://github.com/vanillabp/camunda8-adapter/wiki/Deviations#a-user-task-a-job-worker-serves-is-not-accepted-and-refused-where-you-claim-the-process
 
-A user task which carries a `zeebe:taskDefinition` of its own is passed over by this check. But the cluster ignores
-a job type on a user task: it still hands out a job of type `io.camunda.zeebe:userTask` for the element (measured
-against Camunda 8.10). So no worker which subscribes to the job type of the model gets that job. If a
-`@WorkflowTask` method names that job type, the boot ends and says exactly that, instead of saying that the method
-matches no task.
+A `zeebe:taskDefinition` on such a user task does not change this. The cluster ignores a job type on a user task:
+it still hands out a job of type `io.camunda.zeebe:userTask` for the element (measured against Camunda 8.10). So a
+worker which listens on the job type of the model never gets that job. The message then adds a sentence about the
+job type, and it says: if a job is really what you want, model the element as a service task.
 [Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#task-processing)
 
 An OLDER version which the cluster holds may keep the shape, and it is not refused: nobody can change a model the
