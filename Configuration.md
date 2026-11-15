@@ -1437,7 +1437,12 @@ processed delivery under the adapter id together with the job key the cluster ga
 an identity. A migration between two clusters uses exactly two differently configured `camunda8` adapter ids, so it
 is safe even though both clusters hand out the same job keys. What is NOT safe is keeping one adapter id while
 REPLACING its cluster. A rebuilt cluster (a restore, a freshly created environment) starts its keys over. A record
-of the old cluster can then answer a delivery of the new one, and that task is silently skipped.
+of the old cluster can then meet a delivery of the new one. VanillaBP notices this, because the record names another
+workflow aggregate than the delivery. It does not skip the task and does not run your handler. It fails the job with
+an ERROR which names both aggregates and how to clean up, so the job becomes an incident once its retries are used
+up. Every job which meets an old record fails like that, until you delete the records or until
+`vanillabp.delivery.retention` has passed. See
+[a repeated delivery does not run your handler again](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-repeated-delivery-does-not-run-your-handler-again).
 
 When you replace a cluster, delete the records of that adapter id. Both stores keep it in a field of its own, which
 is what the statement matches:
