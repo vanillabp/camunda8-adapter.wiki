@@ -1,5 +1,10 @@
 ## VanillaBP adapter for Camunda 8
 
+This wiki describes the Camunda 8 adapter of VanillaBP 2.0, the current major version. For VanillaBP 1,
+read the [README of release 1.10.0](https://github.com/vanillabp/camunda8-adapter/blob/1.10.0/README.md) and the
+[README of its Spring Boot module](https://github.com/vanillabp/camunda8-adapter/blob/1.10.0/spring-boot/README.md).
+The wiki does not keep older versions. Each one stays in git with the release it belongs to.
+
 This adapter connects a [VanillaBP](https://www.vanillabp.io) business application to a
 [Camunda 8](https://camunda.com/platform/) cluster (SaaS or self-managed) without the business code depending on
 the Camunda API. Camunda 8 is a **remote, eventually consistent** engine: what you read from it can lag behind
