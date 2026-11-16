@@ -1716,6 +1716,27 @@ waited for. `shutdown-grace` is only the ceiling on that wait, so setting it low
 but only by giving up. The client then closes while a request is still parked, and that is exactly what the wait
 is there to prevent. Lower `request-timeout` where restarts have to be quicker, and keep `shutdown-grace` above it.
 
+### The identity of the cluster
+
+A new cluster hands out the job keys of the old one again, so VanillaBP checks at every start whether the cluster is
+the one the delivery log was written with. The adapter gives each cluster an identity, a random UUID, at the first
+start:
+
+- From 8.9 on it is the globally scoped cluster variable `vanillabp-cluster-identity`.
+- On 8.8, which has no cluster variables, it is the name of a small process definition `vanillabp-cluster-identity`
+  which the adapter deploys and never starts. You see it in Operate. Reading it needs the query API, so a cluster
+  without secondary storage cannot tell its identity.
+
+Both are part of the state of the cluster. A restart and a restored backup keep them, and a new cluster does not have
+them. Do not delete the variable or the definition: the next start would create a new identity and end, as if the
+cluster were a new one.
+
+If the identity differs from the one written down in the delivery log while that log holds records of the adapter
+id, the start ends and the message says how to go on
+([details](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks)). Usually it is the
+statement above, which deletes the records of the old cluster. If the adapter cannot read the identity (no address,
+no answer in time, missing permissions), it says so in a WARN and the start goes on without the check.
+
 ### When the cluster says it is busy
 
 A Camunda 8 cluster which cannot keep up rejects commands rather than queueing them. On gRPC that arrives as
