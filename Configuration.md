@@ -13,6 +13,8 @@ and for [Quarkus](https://github.com/vanillabp/adapter-platform-integration/wiki
 
 Looking for a key you had in VanillaBP 1? It is still documented, in the migration guide of the platform wiki:
 [Migrating from VanillaBP 1 to 2](https://github.com/vanillabp/adapter-platform-integration/wiki/Migrating-from-version-1#key-by-key).
+A key of version 1 which this adapter no longer reads at that place ends the start. The message has one line per
+key, which names what to write instead. On Quarkus the build of your application ends with the same message.
 
 1. [Connecting to a cluster](#connecting-to-a-cluster)<br>
    The address of your cluster and the transport the adapter talks to it over.
