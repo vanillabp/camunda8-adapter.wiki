@@ -1436,12 +1436,13 @@ to renew and therefore nothing to add beyond the report.
 processed delivery under the adapter id together with the job key the cluster gave it, so two adapter ids never share
 an identity. A migration between two clusters uses exactly two differently configured `camunda8` adapter ids, so it
 is safe even though both clusters hand out the same job keys. What is NOT safe is keeping one adapter id while
-REPLACING its cluster. A rebuilt cluster (a restore, a freshly created environment) starts its keys over. A record
-of the old cluster can then meet a delivery of the new one. VanillaBP notices this, because the record names another
-workflow aggregate than the delivery. It does not skip the task and does not run your handler. It fails the job with
-an ERROR which names both aggregates and how to clean up, so the job becomes an incident once its retries are used
-up. Every job which meets an old record fails like that, until you delete the records or until
-`vanillabp.delivery.retention` has passed. See
+REPLACING its cluster. A new cluster (a freshly created environment, a cluster set up again without its data)
+starts its keys over. A record of the old cluster could then meet a delivery of the new one. So the start ends when it
+meets such a cluster, see [The identity of the cluster](#the-identity-of-the-cluster). A restored backup keeps its keys
+and is not a new cluster. Where the start could not tell (the cluster did not answer in time), VanillaBP still notices
+it at the delivery, because the record names another workflow aggregate than the delivery. It does not skip the task
+and does not run your handler. It fails the job with an ERROR which names both aggregates and how to clean up, so the
+job becomes an incident once its retries are used up. See
 [a repeated delivery does not run your handler again](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-repeated-delivery-does-not-run-your-handler-again).
 
 When you replace a cluster, delete the records of that adapter id. Both stores keep it in a field of its own, which
@@ -1720,6 +1721,28 @@ The two keys decide it together, and shortening the wrong one does not help. `re
 waited for. `shutdown-grace` is only the ceiling on that wait, so setting it lower does end the shutdown sooner,
 but only by giving up. The client then closes while a request is still parked, and that is exactly what the wait
 is there to prevent. Lower `request-timeout` where restarts have to be quicker, and keep `shutdown-grace` above it.
+
+### The identity of the cluster
+
+A new cluster hands out the job keys of the old one again, so VanillaBP checks at every start whether the cluster is
+the one the delivery log was written with. The adapter gives each cluster an identity, a random UUID, at the first
+start:
+
+- From 8.9 on it is the globally scoped cluster variable `vanillabp-cluster-identity`.
+- On 8.8, which has no cluster variables, it is the name of a small process definition `vanillabp-cluster-identity`
+  which the adapter deploys and never starts. You see it in Operate. Reading it needs the query API, so a cluster
+  without secondary storage cannot tell its identity.
+
+Both are part of the state of the cluster. A restart and a restored backup keep them, and a new cluster does not have
+them. Do not delete the variable or the definition: the next start would create a new identity and end, as if the
+cluster were a new one.
+
+If the identity differs from the one written down in the delivery log while that log holds records of the adapter
+id, the start ends and the message says how to go on
+([details](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks)). Usually it is the
+statement in [A task nobody completes](#a-task-nobody-completes), which deletes the records of the old cluster. If
+the adapter cannot read the identity (no address, no answer in time, missing permissions), it says so in a WARN and
+the start goes on without the check.
 
 ### When the cluster says it is busy
 
