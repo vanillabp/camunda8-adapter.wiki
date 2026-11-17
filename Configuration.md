@@ -1745,8 +1745,25 @@ A completion can still fail on a cluster in trouble, only not because of the req
 space refuses every command, a partition on 8.10 refuses every write while it hands its leadership over, and a
 request may get no answer in time.
 
-For everything VanillaBP sends after a commit, that does no harm, because the outbox repeats it. The command a job
-handler sends BACK to the cluster had nobody to repeat it, and that one hurts. A refused BPMN error or lock renewal,
+For everything VanillaBP sends after a commit, the outbox repeats it: the start of a workflow, the correlation of a
+message, the completion of a user task and the other commands of phase two. The adapter calls backpressure a busy
+cluster, and only backpressure: HTTP 503 with the title `RESOURCE_EXHAUSTED`, or the gRPC status
+`RESOURCE_EXHAUSTED`, anywhere in the chain of causes. Such a refusal costs the outbox entry no attempt. The entry
+comes back after `vanillabp.outbox.attempt-frequency`, thirty seconds by default and spread by a fifth, as often as
+the cluster keeps refusing it, and the distance does not grow. Nothing repeats the command earlier, inside the
+dispatch: a full cluster does not recover in milliseconds, and an early repetition only adds load. So an entry which
+is fine is never blocked only because the cluster was full.
+
+Each such refusal writes one WARN line of the outbox, which names the operation, the BPMN process, the workflow
+module, the aggregate, the adapter id and when the entry comes back. That line is how an overloaded cluster shows up
+in your log monitoring, so alert on it. A 503 without that title, the gRPC status `UNAVAILABLE` and every other 5xx
+are not a busy cluster. They mean that the gateway or the cluster cannot be reached, which is an outage. They keep
+the normal backoff of the outbox, which counts an attempt each time, so an entry for a cluster which never comes back
+is still blocked in the end. The outbox side is described on the platform's pages
+[Spring Boot integration](https://github.com/vanillabp/adapter-platform-integration/wiki/Spring-Boot-integration) and
+[Quarkus integration](https://github.com/vanillabp/adapter-platform-integration/wiki/Quarkus-integration).
+
+The command a job handler sends BACK to the cluster had nobody to repeat it, and that one hurts. A refused BPMN error or lock renewal,
 or a completion of committed work which got no answer, used to end up in the client's fail path, and the job lost
 one of its retries for nothing.
 
