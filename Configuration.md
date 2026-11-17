@@ -1436,8 +1436,10 @@ to renew and therefore nothing to add beyond the report.
 processed delivery under the adapter id together with the job key the cluster gave it, so two adapter ids never share
 an identity. A migration between two clusters uses exactly two differently configured `camunda8` adapter ids, so it
 is safe even though both clusters hand out the same job keys. What is NOT safe is keeping one adapter id while
-REPLACING its cluster. A rebuilt cluster (a restore, a freshly created environment) starts its keys over. A record
-of the old cluster can then answer a delivery of the new one, and that task is silently skipped.
+REPLACING its cluster. A new cluster (a freshly created environment, a cluster set up again without its data)
+starts its keys over. A record of the old cluster could then answer a delivery of the new one, and that task would be
+skipped. So the start ends when it meets such a cluster, see [The identity of the cluster](#the-identity-of-the-cluster).
+A restored backup keeps its keys and is not a new cluster.
 
 When you replace a cluster, delete the records of that adapter id. Both stores keep it in a field of its own, which
 is what the statement matches:
@@ -1734,8 +1736,9 @@ cluster were a new one.
 If the identity differs from the one written down in the delivery log while that log holds records of the adapter
 id, the start ends and the message says how to go on
 ([details](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks)). Usually it is the
-statement above, which deletes the records of the old cluster. If the adapter cannot read the identity (no address,
-no answer in time, missing permissions), it says so in a WARN and the start goes on without the check.
+statement in [A task nobody completes](#a-task-nobody-completes), which deletes the records of the old cluster. If
+the adapter cannot read the identity (no address, no answer in time, missing permissions), it says so in a WARN and
+the start goes on without the check.
 
 ### When the cluster says it is busy
 
