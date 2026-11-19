@@ -482,10 +482,12 @@ both steps against Camunda 8.10:
    not reached the user task yet is done after this step: when it gets there, the new version creates a Camunda
    user task, and VanillaBP delivers it to your `@WorkflowTask` method.
 2. **Modify the instances which already stand at the user task.** The migration cancels the old job and creates the
-   Camunda user task, but without running its `creating` listeners. So VanillaBP never hears of that task, and your
-   `@WorkflowTask` method is not called. For each such instance, open it in Operate, choose "Modify instance", cancel
-   the token in the user task and add a new token at the same user task. The new token creates the user task again,
-   this time with its listeners, and VanillaBP delivers it.
+   Camunda user task, but without running its `creating` listeners. So neither VanillaBP nor the Business Cockpit
+   hears of that task, and your `@WorkflowTask` method is not called. For each such instance, open it in Operate,
+   choose "Modify instance", cancel the token in the user task and add a new token at the same user task. The new
+   token creates the user task again, this time with its listeners, and VanillaBP delivers it. The modification ends
+   the migrated user task without running its `canceling` listeners. Nobody heard of that task, so nobody misses its
+   end.
 
 What the start says about such a version, from the same measurement:
 
@@ -497,9 +499,9 @@ What the start says about such a version, from the same measurement:
 > Migrate those process instances in Camunda Operate to a newer version of this process which already uses Camunda
 > user tasks ('zeebe:userTask'), such as version 2 which this application deployed. For a process instance which
 > already stands at such a user task, the migration alone is not enough: the cluster creates the Camunda user task
-> without running its 'creating' listeners, so VanillaBP never hears of it. For those, cancel the token in the user
-> task and add a new one at the same user task after the migration, in Operate with "Modify instance" (process
-> instance modification). Nothing in your current model needs to change. Details:
+> without running its 'creating' listeners, so neither VanillaBP nor the Business Cockpit hears of it. For those,
+> cancel the token in the user task and add a new one at the same user task after the migration, in Operate with
+> "Modify instance" (process instance modification). Nothing in your current model needs to change. Details:
 > https://github.com/vanillabp/camunda8-adapter/wiki/Deviations#migrating-instances-from-job-based-user-tasks
 
 The jobs of such user tasks are not counted as open tasks without a delivery record ("STORED STATE"): this adapter
