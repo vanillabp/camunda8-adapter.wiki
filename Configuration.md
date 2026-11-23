@@ -184,10 +184,64 @@ deployment sets the credentials cache or the timeouts.
 [`override-authority`](#timeouts-and-worker-settings) names the host the certificate is checked for where the
 gateway answers under a different name. Both are independent of the method.
 
-No method sends a client certificate on the CLUSTER connection, because the Camunda Java client cannot send one.
-None of the supported release lines offers a keystore for the client's own gRPC or REST connection: not through the
-builder, not as a client property, not as an environment variable. The keystore and truststore keys of the `auth`
-block are the ones the client does have, and they belong to the request against the identity provider.
+No method of `auth` sends a client certificate on the CLUSTER connection. The keystore and truststore keys of the
+`auth` block belong to the request against the identity provider. A client certificate for the cluster is a matter
+of the transport, and it has a block of its own, [`mtls`](#mutual-tls).
+
+### Mutual TLS
+
+With mutual TLS (mTLS) the cluster checks a certificate of your application, as well as your application checking
+the certificate of the cluster. The Camunda Java client can do this from 8.10.10 on, so the block
+`vanillabp.adapters.<adapter-id>.mtls.*` works on the 8.10 line only. On the 8.8 and 8.9 lines any key of it fails
+the boot, because connecting without the certificate you named would only end in a TLS error from the cluster.
+[(why)](https://github.com/vanillabp/camunda8-adapter/blob/main/DECISIONS.md#108-mutual-tls-is-a-block-of-its-own-read-on-the-810-line-and-refused-on-the-older-ones)
+
+The keys have the names of Camunda's Spring Boot starter, below `camunda.client.mtls`. If you come from the starter,
+`camunda.client.mtls.cert-path` becomes `vanillabp.adapters.<adapter-id>.mtls.cert-path`, and so on.
+
+| Property | Scope | Default | What it decides |
+|---|---|---|---|
+| `mtls.cert-path` | adapter | none | the PEM file with the certificate chain your application shows the cluster. Goes with `mtls.key-path` |
+| `mtls.key-path` | adapter | none | the PEM file with the private key of that certificate: PKCS#8 (encrypted or not), PKCS#1 or EC |
+| `mtls.cert` | adapter | none | the certificate chain as PEM content instead of a file. Goes with `mtls.key` |
+| `mtls.key` | adapter | none | the private key as PEM content. It never reaches a log line |
+| `mtls.key-passphrase` | adapter | none | the passphrase of an encrypted private key, given as a file or as content |
+| `mtls.keystore-path` | adapter | none | a Java keystore with the certificate and its key, instead of PEM. A file ending in `.p12` or `.pfx` is read as PKCS#12, every other file as JKS |
+| `mtls.keystore-password` | adapter | none | the password of that keystore. Required with `mtls.keystore-path` |
+| `mtls.keystore-key-password` | adapter | the keystore password | the password of the key inside the keystore, where it differs |
+| `mtls.ca-path` | adapter | the truststore of the JVM | a PEM file with the certificate authorities which check the cluster |
+| `mtls.ca` | adapter | the truststore of the JVM | the same as PEM content |
+| `mtls.truststore-path` | adapter | the truststore of the JVM | a Java truststore with those certificate authorities, read like a keystore |
+| `mtls.truststore-password` | adapter | none | the password of that truststore, where it has one |
+
+Give the certificate of your application in one of three ways: `cert-path` with `key-path`, `cert` with `key`, or
+`keystore-path` with `keystore-password`. Give the certificate authorities of the cluster in one way at most:
+`ca-path`, `ca`, `truststore-path`, or the older `auth.ca-certificate-path`. Whatever you give replaces the
+truststore of the JVM for the cluster connection, so it has to hold every authority the cluster needs. Leave all of
+them out, and the JVM's truststore checks the cluster as before.
+
+```yaml
+vanillabp:
+  adapters:
+    myengine:
+      rest-address: https://camunda.example.com
+      grpc-address: https://camunda.example.com:26500
+      mtls:
+        cert-path: /run/secrets/client.pem
+        key-path: /run/secrets/client.key
+        ca-path: /run/secrets/ca.pem
+```
+
+The boot checks the block before the client sees it. It fails, and names the keys, when a certificate comes without
+its key, when the certificate is a file and the key is content, when two ways of giving the certificate are used at
+once, when a passphrase has no PEM key, when a keystore has no password, when a password has no store, when the
+certificate authorities are given twice, when PEM content has no `-----BEGIN` line, when a file cannot be read, and
+when the adapter talks to the cluster over `http` or `grpc` only. No message names a password, a passphrase or the
+content of a key.
+
+The client also reads `CAMUNDA_MTLS_*` variables, and they win over the block like every other
+[environment variable](#what-the-environment-still-decides). Where one replaced a file the block names, the boot
+says so.
 
 ### What the environment still decides
 
