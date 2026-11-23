@@ -226,13 +226,21 @@ older. If it is older, the class does not load, and every command to the cluster
 `Detected incompatible Protobuf Gencode/Runtime versions`. So the rule is: the `protobuf-java` on your classpath is
 at least the gencode version of your line's client.
 
+That version is a minimum. Your application does not have to use exactly this version, and there is no maximum. Any
+newer `protobuf-java` works with the client.
+
 These are the numbers, read on 2026-11-13 from the clients of the table above:
 
-| Line | Client | Its gencode | `protobuf-java` the client's POM names |
-|---|---|---|---|
-| 8.8 | `8.8.46` | `4.31.1` | `4.31.1` |
-| 8.9 | `8.9.28` | `4.33.6` | `4.33.6` |
-| 8.10 | `8.10.9` | `4.34.2` | `4.36.2` |
+| Line | Client | Its gencode | `protobuf-java` the client's POM names | Spring Boot 4.0 | Spring Boot 4.1.2 | Quarkus 3.40.1.1 |
+|---|---|---|---|---|---|---|
+| 8.8 | `8.8.46` | `4.31.1` | `4.31.1` | `4.31.1` | `4.36.2` | `4.35.0` |
+| 8.9 | `8.9.28` | `4.33.6` | `4.33.6` | `4.33.6` | `4.36.2` | `4.35.0` |
+| 8.10 | `8.10.9` | `4.34.2` | `4.36.2` | `4.36.2` | `4.36.2` | `4.35.0` |
+
+The last three columns are the `protobuf-java` an application gets on that platform. The gencode is what protobuf
+checks, and it is not always the version the client's POM names: the 8.10 client names `4.36.2`, but its generated
+classes carry `4.34.2`. Measured by loading the client's generated classes: the 8.10.9 client loads on `4.34.2` and
+`4.35.0` and is refused on `4.33.6`.
 
 The adapter pins `protobuf-java` too, at the number of the newest client, but only for its own build. Its published
 POMs name no protobuf, so the version your application runs comes from your own build:
@@ -244,9 +252,11 @@ POMs name no protobuf, so the version your application runs comes from your own 
 
 So with nothing else in your build, you need no pin. You need one when your application gets an older
 `protobuf-java` from somewhere else: another BOM you import before the platform BOM, a library which brings its own
-protobuf, or an older platform version. Then pin `protobuf-java` yourself, in your own `dependencyManagement`
+protobuf, or an older platform version. You also need one when a future client raises its gencode above what your
+platform manages. That happened before: the 8.10 clients up to `8.10.0-rc1` carried gencode `4.36.2`, and both
+platforms handed an application an older runtime. In each of these cases, pin `protobuf-java` yourself, in your own `dependencyManagement`
 before the platform BOM is imported. Take the version the client's POM of your line names. It is never older than
-the gencode, so it is always safe. For the 8.10 line:
+the gencode, so it is always safe. A newer version is fine as well. For the 8.10 line:
 
 ```xml
 <dependencyManagement>
@@ -267,6 +277,9 @@ You do not have to find this out by hand. While the adapter validates its config
 class of the client. If protobuf refuses the runtime, the boot stops with a message naming the version to pin and
 where to put it. Other libraries with generated protobuf code of their own, like the Business Cockpit's event API,
 follow the same rule: the runtime must be at least as new as the newest gencode on your classpath.
+
+The Camunda client is the reason for this rule in an application with this adapter. An application without
+Camunda 8 needs no protobuf pin for the BPMS adapter.
 
 ### The 8.9 line on Spring Boot 4.0
 
