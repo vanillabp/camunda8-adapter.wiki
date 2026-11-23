@@ -1617,20 +1617,27 @@ has to lease with the adapter. Two components which serve one job type and disag
 starvation described above, and the extension's workers are the ones which would starve. Leave the key at `do-not-use`
 while an extension of yours has not followed.
 
-A lease also costs something when the cluster loses an activation. Now and then the cluster activates a job for
-a request which has just ended, usually because a long poll timed out in the same moment the job became free.
-Without a lease the gateway gives such a job back at once. With a lease it cannot: its FAIL command carries no
-token, and the cluster refuses it. The job then waits until the lock of the lost activation runs out, which is
-the `job-timeout` of that worker. Nothing is lost, but the delivery is late by one `job-timeout`. This is a defect
-of the cluster, not of VanillaBP.
+On a cluster of 8.10 older than `8.10.10`, a lease also costs something when the cluster loses an activation. Now
+and then such a cluster activates a job for a request which has just ended, usually because a long poll timed out
+in the same moment the job became free. Without a lease the gateway gives such a job back at once. With a lease it
+cannot: its FAIL command carries no token, and the cluster refuses it. The job then waits until the lock of the lost
+activation runs out, which is the `job-timeout` of that worker. Nothing is lost, but the delivery is late by one
+`job-timeout`. This is a defect of the cluster, not of VanillaBP, and Camunda fixed it in `8.10.10`.
 
-It is not rare. Measured against `camunda/camunda:8.10.5` on 2026-10-28: a worker which failed each job once with
-a retry backoff of ten seconds, under the client's long poll of ten seconds, got 19 of 300 retries one or two locks
-late. Without a lease, none of 300 were late. A longer HTTP timeout on the client does not help, because the race
-is inside the gateway. A long poll of another length only moves the problem to handlers of another duration. So
-until Camunda fixes its gateway, `do-not-use` is the safer value. You can switch to `use` later at no cost. Only
-the way back from `use` leaves jobs behind.
-[(why)](https://github.com/vanillabp/camunda8-adapter/blob/main/DECISIONS.md#88-until-camunda-fixes-its-gateway-the-adapter-advises-against-a-lease-and-its-own-tests-keep-one)
+On an older 8.10 cluster it is not rare. Measured against `camunda/camunda:8.10.5` on 2026-10-28: a worker which
+failed each job once with a retry backoff of ten seconds, under the client's long poll of ten seconds, got 19 of 300
+retries one or two locks late. Without a lease, none of 300 were late. A longer HTTP timeout on the client does not
+help, because the race is inside the gateway. So on a cluster older than `8.10.10`, `do-not-use` is the safer value,
+or you upgrade the cluster first. When the cluster answers at startup, an adapter which leases on such a cluster
+writes a WARN that says so:
+
+```text
+WARN  Camunda8[c8]: 'vanillabp.adapters.c8.job-lease' is 'use', and cluster 8.10.9 is older than 8.10.10. ...
+```
+
+From `8.10.10` on, the lease costs nothing of the kind, and either value is fine. You can switch to `use` later
+at no cost. Only the way back from `use` leaves jobs behind.
+[(why)](https://github.com/vanillabp/camunda8-adapter/blob/main/DECISIONS.md#107-camunda-fixed-the-gateway-in-81010-so-the-adapter-advises-against-a-lease-only-on-an-older-810-cluster)
 
 ### A restart while work is in flight
 
