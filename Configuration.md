@@ -1815,17 +1815,20 @@ prefers, the Camunda client repeats a 503 once, one second later or after the `R
 On gRPC it repeats nothing, because its retry policy is off by default. [(why)](https://github.com/vanillabp/camunda8-adapter/blob/main/DECISIONS.md#9-what-a-job-command-may-repeat-and-how-long-it-may-keep-trying)
 
 Not every command is refused. The cluster keeps a list of commands it always takes, and the completion and the
-failure of a job are on it on 8.8, 8.9 and 8.10. The BPMN error and the change of a job timeout are not on it, and
-the completion of a user task is not on it on 8.10. Measured with a request limit of one, in bursts of 300 per
-command, over REST and gRPC:
+failure of a job are on it on 8.8, 8.9 and 8.10. The BPMN error and the change of a job timeout are not on it. The
+completion of a user task came onto the list with 8.8.46, 8.9.28 and 8.10.10. An older patch refuses it. Measured
+with a request limit of one, in bursts of 300 per command, over REST and gRPC:
 
-| Command              | 8.8 and 8.9      | 8.10             |
-|----------------------|------------------|------------------|
-| job completion       | all taken        | all taken        |
-| job failure          | all taken        | all taken        |
-| BPMN error           | most refused     | most refused     |
-| job timeout change   | most refused     | most refused     |
-| user task completion | all taken        | most refused     |
+| Command              | 8.8.46, 8.9.28 and 8.10.10 on | 8.10.0 to 8.10.9 |
+|----------------------|-------------------------------|------------------|
+| job completion       | all taken                     | all taken        |
+| job failure          | all taken                     | all taken        |
+| BPMN error           | most refused                  | most refused     |
+| job timeout change   | most refused                  | most refused     |
+| user task completion | all taken                     | most refused     |
+
+8.8.0 to 8.8.45 and 8.9.0 to 8.9.27 refuse the completion of a user task as well, like 8.10.0 to 8.10.9. Either
+way the outbox repeats a refused completion, so nothing changes for your application.
 
 A completion can still fail on a cluster in trouble, only not because of the request limit. A broker short of disk
 space refuses every command, a partition on 8.10 refuses every write while it hands its leadership over, and a
