@@ -50,6 +50,8 @@ only adds what a user of THIS adapter has to know:
    The adapter is published once per Camunda 8 minor version. Which one to pick.
 1. [The Camunda client](#the-camunda-client)<br>
    The client bean the adapter builds, and what your own code may do with it.
+1. [Testing](Testing)<br>
+   Testing an application with Camunda Process Test, or against a cluster from Testcontainers.
 1. [Extending the adapter](Extending-the-adapter)<br>
    What this adapter hands to code which plugs into its deployment pipeline.
 
