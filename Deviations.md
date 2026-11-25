@@ -19,7 +19,7 @@ looks like in VanillaBP.
 1. [A transaction subprocess is between your model and the cluster](#a-transaction-subprocess-is-between-your-model-and-the-cluster)
 1. [Multi-instance has no loop cardinality](#multi-instance-has-no-loop-cardinality)
 1. [A timer's time zone is the cluster's answer](#a-timers-time-zone-is-the-clusters-answer)
-1. [A client certificate reaches the cluster on the 8.10 line only](#a-client-certificate-reaches-the-cluster-on-the-810-line-only)
+1. [A client certificate reaches the cluster on the 8.9 and 8.10 lines only](#a-client-certificate-reaches-the-cluster-on-the-89-and-810-lines-only)
 1. [Message deduplication lasts as long as the message TTL](#message-deduplication-lasts-as-long-as-the-message-ttl)
 1. [A delivery can be late when its activation is lost on the way](#a-delivery-can-be-late-when-its-activation-is-lost-on-the-way)
 1. [An element another runtime serves is not checked](#an-element-another-runtime-serves-is-not-checked)
@@ -287,12 +287,12 @@ A value carrying its own zone or offset is read the same way everywhere, and a p
 worked out and shared as an `Instant` is too, see
 [which time zone a timer counts in](https://github.com/vanillabp/adapter-platform-integration/wiki/Timers#which-time-zone-a-timer-counts-in).
 
-## A client certificate reaches the cluster on the 8.10 line only
+## A client certificate reaches the cluster on the 8.9 and 8.10 lines only
 
-The Camunda Java client can send a client certificate on its own gRPC and REST connection from 8.10.10 on. The 8.10
-line of this adapter passes it on through the block [`mtls`](Configuration#mutual-tls). The clients of the 8.8 and
-8.9 lines offer no keystore for that connection, so on those lines a cluster which demands a client certificate is
-out of reach, and a key of the `mtls` block fails the boot. What every line offers is the certificate authority (CA)
+The Camunda Java client can send a client certificate on its own gRPC and REST connection from 8.9.29 and 8.10.10
+on. The 8.9 and 8.10 lines of this adapter pass it on through the block [`mtls`](Configuration#mutual-tls). The
+client of the 8.8 line offers no keystore for that connection, so on that line a cluster which demands a client
+certificate is out of reach, and a key of the `mtls` block fails the boot. What every line offers is the certificate authority (CA)
 the cluster's TLS certificate is verified against ([`auth.ca-certificate-path`](Configuration#transport-security)),
 and the authority the certificate is checked for (`override-authority`). That covers a private CA and a gateway
 answering under another name. The keystore and truststore of the `auth` block belong to the token request against

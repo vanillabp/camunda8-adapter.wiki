@@ -191,9 +191,9 @@ of the transport, and it has a block of its own, [`mtls`](#mutual-tls).
 ### Mutual TLS
 
 With mutual TLS (mTLS) the cluster checks a certificate of your application, as well as your application checking
-the certificate of the cluster. The Camunda Java client can do this from 8.10.10 on, so the block
-`vanillabp.adapters.<adapter-id>.mtls.*` works on the 8.10 line only. On the 8.8 and 8.9 lines any key of it fails
-the boot, because connecting without the certificate you named would only end in a TLS error from the cluster.
+the certificate of the cluster. The Camunda Java client can do this from 8.9.29 and 8.10.10 on, so the block
+`vanillabp.adapters.<adapter-id>.mtls.*` works on the 8.9 and 8.10 lines. On the 8.8 line any key of it fails the
+boot, because connecting without the certificate you named would only end in a TLS error from the cluster.
 [(why)](https://github.com/vanillabp/camunda8-adapter/blob/main/DECISIONS.md#108-mutual-tls-is-a-block-of-its-own-read-on-the-810-line-and-refused-on-the-older-ones)
 
 The keys have the names of Camunda's Spring Boot starter, below `camunda.client.mtls`. If you come from the starter,
