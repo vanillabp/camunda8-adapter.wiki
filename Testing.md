@@ -3,8 +3,8 @@ To test a Spring Boot application on this adapter with Camunda Process Test, add
 one, and keep writing your tests the way Camunda's guide shows: `@SpringBootTest` plus
 `@CamundaSpringProcessTest`. You do not configure a cluster address. Before each test method the
 adapter connects to the cluster of Camunda Process Test, deploys your workflow modules there and
-opens its workers. After the method it closes them again. A test written for VanillaBP 1 runs
-unchanged.
+opens its workers. After the method it closes them again. A test class written for VanillaBP 1
+keeps its code. Its test configuration needs two keys, see [A test class](#a-test-class).
 
 1. [Dependencies per release line](#dependencies-per-release-line)<br>
    Camunda's artifact differs on 8.8, and the version follows your line.
@@ -15,7 +15,8 @@ unchanged.
 1. [Making the tests faster](#making-the-tests-faster)<br>
    One key which saves about ten seconds per test method.
 1. [Limits](#limits)<br>
-   The clock, workflows left over from a method, several adapter ids, extensions and Quarkus.
+   The clock, workflows and jobs left over from a method, several adapter ids, extensions and
+   Quarkus.
 1. [A test without Camunda Process Test](#a-test-without-camunda-process-test)<br>
    A cluster from Testcontainers, started before the application context.
 
@@ -87,10 +88,13 @@ class OrderWorkflowTest {
 }
 ```
 
-The test configuration needs one thing that a cluster of your own may not need. The cluster of
+The test configuration needs two keys which a cluster of your own may not need. The cluster of
 Camunda Process Test has no multi-tenancy, and the adapter deploys each workflow module into a
 tenant of its own unless you say otherwise. So set `name-clash-avoidance` to `none` or `use-prefix`.
-`none` is what `use-tenants: false` was in VanillaBP 1:
+`none` is what `use-tenants: false` was in VanillaBP 1, and it needs
+`accept-unscoped-identifiers: true` beside it. The snippet adds to the configuration of your
+application. On 8.10 that configuration already sets `job-lease`, because the application does
+not start without it:
 
 ```yaml
 vanillabp:
@@ -99,10 +103,15 @@ vanillabp:
       type: camunda8
       name-clash-avoidance: none
       accept-unscoped-identifiers: true
+      job-lease: do-not-use   # 8.10 only, if your application does not set it yet
 ```
 
-Without it, the adapter refuses the deployment before the first test method, and its message names
-the key.
+Without `name-clash-avoidance`, the adapter refuses the deployment before each test method, so
+every test method fails. The message names the key.
+
+Without the artifact of VanillaBP, a test class with `@CamundaSpringProcessTest` ends at its start.
+The message names the artifact. Otherwise the adapter would wait for a cluster which Camunda
+Process Test starts only after the application context.
 
 A test class of the same application without `@CamundaSpringProcessTest` is not affected. There the
 adapter connects to the cluster it is configured for, as it always does.
@@ -116,14 +125,18 @@ cluster, the deployments included. The adapter follows that:
 1. While the application starts, the adapter builds no client and waits for no cluster. It reads
    and checks your models as always, and the start goes on without a cluster.
 1. Before each test method it builds its own client against the address of Camunda Process Test,
-   with the credentials Camunda Process Test uses. It waits for the cluster up to `startup-wait`,
-   deploys every workflow module and opens the workers. All of that happens before your test
-   method starts.
+   with the credentials Camunda Process Test uses. It waits for the cluster up to one minute, or up
+   to `startup-wait` if you set it. Then it deploys every workflow module and opens the workers.
+   All of that happens before your test method starts. If the deployment fails, that test method
+   fails, and the next one starts over with a cluster of its own.
 1. After the test method it closes the workers the way a shutdown does, so a handler which is
    still running may finish. Then it closes its client, and Camunda Process Test deletes the data.
 
 The adapter's workers keep your configuration: the execution slots, `max-jobs-active`, the job
 timeout and the request timeout. So a test runs the workers the way your application runs them.
+Environment variables of the Camunda client, such as `CAMUNDA_REST_ADDRESS` or
+`CAMUNDA_CLIENT_*`, do not reach the adapter in such a test, so none of them can move it to
+another cluster.
 
 The start says it once per adapter id:
 
@@ -170,9 +183,18 @@ application. If a test moves the cluster clock past the job timeout while a hand
 cluster hands the job out again, and a second handler may start before the first one has finished.
 Move the clock while no handler runs.
 
+A job which a handler leaves to its lock, for example because the method ended while the handler
+still ran, can come back in a later test method. That happens where the cluster keeps its data
+between methods: with `camunda.process-test.data-deletion-mode: none` on 8.10, or with a remote
+runtime. VanillaBP then does not recognise it as a delivery it already processed, and the handler
+runs a second time. So let each test wait until its handlers are done.
+
 Every Camunda 8 adapter id connects to the one cluster of Camunda Process Test. A test of a
 migration between two Camunda 8 clusters needs clusters of its own, see
-[A test without Camunda Process Test](#a-test-without-camunda-process-test).
+[A test without Camunda Process Test](#a-test-without-camunda-process-test). This includes an
+adapter id which your application starts degraded, because its connection keys are missing and
+its `deployment-failure` is `warn`. In such a test the connection comes from Camunda Process Test,
+so nothing is missing, and the adapter id deploys and runs its workers like every other one.
 
 An extension which opens workers of its own does not follow Camunda Process Test yet. Only the
 adapter's own workers do.
