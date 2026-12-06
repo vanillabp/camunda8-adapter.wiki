@@ -183,7 +183,7 @@ of your cluster's minor version [(why)](https://github.com/vanillabp/camunda8-ad
 |---|---|---|---|
 | 8.8.x | `2.x.y-8.8` | `8.8.49` | `camunda/camunda:8.8.49` |
 | 8.9.x | `2.x.y-8.9` | `8.9.29` | `camunda/camunda:8.9.29` |
-| 8.10.x and above | `2.x.y-8.10` | `8.10.12` | `camunda/camunda:8.10.12` |
+| 8.10.x and above | `2.x.y-8.10` | `8.10.13` | `camunda/camunda:8.10.13` |
 <!-- /line-table -->
 
 The suffix exists because Camunda support accepts a client against a cluster of the same minor version, and
