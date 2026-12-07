@@ -1189,6 +1189,16 @@ All of these keys live at `vanillabp.adapters.<adapter-id>.*`. The scope column 
 the most specific one wins (see
 [task-scoped adapter configuration](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#task-scoped-adapter-configuration)).
 
+Write every time as an ISO-8601 duration, such as `PT10S`, `PT5M` or `P1D`. That holds for every key of this page
+which holds a time, the two timeouts of the `auth` block included. Spring Boot reads `1500` as milliseconds and Quarkus
+reads it as seconds, and each has a short form of its own, such as `10s`. So the adapter reads none of them, and such
+a value ends the start. The message names the key and the ISO form to write, for example
+`'vanillabp.adapters.c8.request-timeout' is '10s'. Write it as an ISO-8601 duration: 'PT10S'.`, so you can copy the
+fix from there. A negative time ends the start at every key. Zero is accepted where the table says what it does, as
+`PT0S`. It ends the start at `job-timeout`, `async-task-lock-renewal`, `poll-interval`, `request-timeout`,
+`stream-timeout`, `keep-alive` and the two `auth` timeouts, because neither the Camunda client nor the adapter can work
+with it there.
+
 | Property | Scope | Default | What it decides |
 |---|---|---|---|
 | `worker-threads` | adapter | `4` | how many handlers of this adapter id run at once, as a number of platform threads or the literal `virtual`. Size it against the connection pool, see [above](#how-many-handlers-run-at-once) |
