@@ -65,6 +65,12 @@ for 8.10, the newest one. [Which release line to use](#which-release-line-to-use
 needs. Whether your application pins protobuf itself is in
 [Protobuf and the Camunda client](#protobuf-and-the-camunda-client).
 
+Import the BOM of your platform (Spring Boot or Quarkus) first and then `io.vanillabp:vanillabp-bom`, as
+[Taking versions](https://github.com/vanillabp/adapter-platform-integration/wiki/Platform-integrations#taking-versions-the-platform-bom-first) in the VanillaBP wiki explains.
+The adapter is not part of that BOM, so its dependency below keeps a version of its own.
+The Camunda client is the one library the adapter chooses for you: each release line names its own client, on
+purpose, see [the exception](https://github.com/vanillabp/adapter-platform-integration/wiki/Platform-integrations#the-exception-the-camunda-8-client).
+
 ### Spring Boot
 
 One dependency; it transitively pulls in the platform-neutral adapter core and the VanillaBP Spring Boot
