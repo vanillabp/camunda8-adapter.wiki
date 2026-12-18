@@ -366,8 +366,9 @@ Which lines exist is a different question. A minor Camunda maintains does not ha
 the table under [which release line to use](#which-release-line-to-use) for the lines there are today.
 
 There is no preview line at the moment. A preview line exists while Camunda publishes pre-releases of the next
-minor. It makes a feature which only the new cluster has available before that cluster is GA. It is published as
-a pre-release itself (`2.x.y-8.11-alpha1`). Take it only where the cluster is not in production yet.
+minor. It makes a feature which only the new cluster has available before that cluster is GA. It is never
+released: it only gets its snapshot, for example `2.x.y-8.11-SNAPSHOT`. Take it only where the cluster is not in
+production yet. The line is released once Camunda releases that minor.
 
 Snapshots carry the line as well: `2.0.0-8.8-SNAPSHOT`, `2.0.0-8.9-SNAPSHOT` and `2.0.0-8.10-SNAPSHOT`. So you
 can try your line before it is released. They are in the snapshot repository of Maven Central,
