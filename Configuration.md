@@ -489,6 +489,11 @@ for it and runs no check on it ([a process nobody claims](https://github.com/van
   say which process that is. Two processes calling the same process may not carry multi-instance elements whose ids
   differ only in characters a variable name cannot hold, such as `my-task` and `my.task`: both write one variable,
   so the task could be told a round which never ran. The boot ends naming both, and renaming one of them is the fix.
+  The variable `loopCounter` of the cluster travels into a called process like every other variable, even where
+  that process has no multi-instance element of its own. A model which reads `loopCounter` in a called process, in a
+  gateway condition or an output mapping, gets the count of the caller's innermost round, and nothing warns about it.
+  If you need the index in your own process, use `@MultiInstanceIndex`, or the variable
+  `vanillabpMiIndex_<element id>` which VanillaBP writes at your own multi-instance element.
 - **Expressions** (FEEL) in gateways, timers and multi-instance collections read process variables, so they see
   what the aggregate shares, see [below](#what-reaches-the-cluster). Model decisions as explicit boolean aggregate
   attributes rather than as raw data, see
