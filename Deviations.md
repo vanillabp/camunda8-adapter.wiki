@@ -27,7 +27,7 @@ looks like in VanillaBP.
 1. [A listener whose job type no method names needs a line where you claim the process](#a-listener-whose-job-type-no-method-names-needs-a-line-where-you-claim-the-process)
 1. [A user task a job worker serves is not accepted, and refused where you claim the process](#a-user-task-a-job-worker-serves-is-not-accepted-and-refused-where-you-claim-the-process)
 1. [Migrating instances from job-based user tasks](#migrating-instances-from-job-based-user-tasks)
-1. [A message throw or message end event is not served](#a-message-throw-or-message-end-event-is-not-served)
+1. [A message throw or message end event is served from 2.1 on](#a-message-throw-or-message-end-event-is-served-from-21-on)
 1. [A job type written as an expression is refused where you claim the process](#a-job-type-written-as-an-expression-is-refused-where-you-claim-the-process)
 1. [A form reference written as an expression is refused where you claim the process](#a-form-reference-written-as-an-expression-is-refused-where-you-claim-the-process)
 1. [A native image decodes gzip and deflate only](#a-native-image-decodes-gzip-and-deflate-only)
@@ -509,27 +509,45 @@ What the start says about such a version, from the same measurement:
 The jobs of such user tasks are not counted as open tasks without a delivery record ("STORED STATE"): this adapter
 never delivers them, so no delivery can run a method a second time.
 
-## A message throw or message end event is not served
+## A message throw or message end event is served from 2.1 on
 
-In the Modeler you can give a message throw event and a message end event a job type, like a service task. The
-cluster creates a job for such an event, and the workflow waits there until a worker completes it. **In 2.0 a
-`@WorkflowTask` method cannot serve these events. VanillaBP 1 could do it.**
+In the Modeler you can give a message throw event and a message end event a job type, like a service task. From 2.1 on, a
+`@WorkflowTask` method serves such an event, as in VanillaBP 1. 2.0 does not. If you use such events, go to 2.1.
 
-What you see depends on your application:
+**What works at an event.** Everything which works at a service task: a method with a `@TaskId` which completes later, a
+`TaskException`, `CANCELED`, retries, and the values of a multi-instance subprocess around the event. One thing is
+different in the model. You cannot attach a boundary event to a throw event or an end event. So put the event into a
+subprocess and attach the error boundary event to the subprocess, or use an error event subprocess. Without one, a
+`TaskException` ends in an incident, see
+[an error nobody catches](#an-error-nobody-catches-stops-at-an-incident).
 
-- **You have a method for the event.** Your application does not start. The message says that the method matches no
-  task. It does not name the event.
-- **You have no method for it.** Your application starts and says nothing. If no other worker completes the job, the
-  workflow waits at the event without an incident, see
-  [a job nobody fetches](Configuration#a-job-nobody-fetches).
+**Moving from 2.0 to 2.1.** 2.0 ignored these events. 2.1 asks for a method at each of them, as it does at a service task.
+If there is none, your application does not start. If a worker outside VanillaBP serves the event, say so, by the id of
+the event:
 
-**Use a send task instead.** Draw a send task where the event is and give it the same job type. For a message end event,
-draw the send task and a plain end event behind it. Your method stays as it is, if it is found by its name or by
-`taskDefinition`. If it names the event with `@WorkflowTask(id = "...")`, change it to
-`@WorkflowTask(taskDefinition = "...")`.
+```yaml
+vanillabp:
+  workflow-modules:
+    <workflow-module-id>:
+      workflows:
+        <bpmn-process-id>:
+          tasks:
+            <event-id>:
+              implemented-externally: true
+```
 
-Workflows which already run stay on the old version of the model and still reach the event. The cluster hands out
-that job under the same job type, so the worker of the send task serves it too. For that, keep the job type.
+The message at the start names every such event and prints the line to copy, see
+[a task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves).
+An event built from an element template is left alone where you
+[allow connectors](#an-element-another-runtime-serves-is-not-checked).
+
+**If you have to stay on 2.0.** With a method for the event, your application does not start. The message says that the
+method matches no task and does not name the event. Without a method it starts, and the workflow waits at the event until
+some other worker completes the job. Use a send task instead. Draw it where the event is and give it the same job type.
+For a message end event, draw the send task and a plain end event behind it. If your method names the event with
+`@WorkflowTask(id = "...")`, change it to `@WorkflowTask(taskDefinition = "...")`. Workflows which already run still
+reach the event. The worker of the send task serves them too, because the job type is the same.
+[Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#message-throw-events-and-message-end-events)
 
 ## A job type written as an expression is refused where you claim the process
 
