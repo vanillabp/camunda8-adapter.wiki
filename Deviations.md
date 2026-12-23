@@ -523,8 +523,14 @@ subprocess and attach the error boundary event to the subprocess, or use an erro
 [an error nobody catches](#an-error-nobody-catches-stops-at-an-incident).
 
 **Moving from 2.0 to 2.1.** 2.0 ignored these events. 2.1 asks for a method at each of them, as it does at a service task.
-If there is none, your application does not start. If a worker outside VanillaBP serves the event, say so, by the id of
-the event:
+If there is none, your application does not start. The message at the start names every such event and what to set.
+
+If a connector serves the event, [allow connectors](Configuration#the-bpmn-model-for-camunda-8) for the process with
+`allow-connectors: true`. 2.0 did not need that for a connector at a message event, because it did not look at the event.
+Do not use `implemented-externally` for a connector. With name-clash avoidance `use-prefix`, the job type would keep the
+prefix, and the connector runtime does not ask for that name.
+
+If a worker of your own serves the event outside VanillaBP, say so, by the id of the event:
 
 ```yaml
 vanillabp:
@@ -537,10 +543,13 @@ vanillabp:
               implemented-externally: true
 ```
 
-The message at the start names every such event and prints the line to copy, see
-[a task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves).
-An event built from an element template is left alone where you
-[allow connectors](#an-element-another-runtime-serves-is-not-checked).
+See [a task something else serves](https://github.com/vanillabp/adapter-platform-integration/wiki/Workflow-tasks#a-task-something-else-serves).
+
+**Give an event or a task which something else serves a job type of its own.** A worker asks for a job type, not for an
+element. If another element of your application has the same job type and a method names that element by its id, the
+worker of your application also takes the jobs of the marked one and fails them. The start warns you and names both
+elements and the job type. It compares the elements of one workflow module. It cannot see that a worker of another
+module or another application uses the same job type.
 
 **If you have to stay on 2.0.** With a method for the event, your application does not start. The message says that the
 method matches no task and does not name the event. Without a method it starts, and the workflow waits at the event until
