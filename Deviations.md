@@ -28,6 +28,7 @@ looks like in VanillaBP.
 1. [A user task a job worker serves is not accepted, and refused where you claim the process](#a-user-task-a-job-worker-serves-is-not-accepted-and-refused-where-you-claim-the-process)
 1. [Migrating instances from job-based user tasks](#migrating-instances-from-job-based-user-tasks)
 1. [A message throw or message end event is served from 2.1 on](#a-message-throw-or-message-end-event-is-served-from-21-on)
+1. [A task marked `implemented-externally` still gets a worker in 2.0](#a-task-marked-implemented-externally-still-gets-a-worker-in-20)
 1. [A job type written as an expression is refused where you claim the process](#a-job-type-written-as-an-expression-is-refused-where-you-claim-the-process)
 1. [A form reference written as an expression is refused where you claim the process](#a-form-reference-written-as-an-expression-is-refused-where-you-claim-the-process)
 1. [A native image decodes gzip and deflate only](#a-native-image-decodes-gzip-and-deflate-only)
@@ -548,6 +549,23 @@ For a message end event, draw the send task and a plain end event behind it. If 
 `@WorkflowTask(id = "...")`, change it to `@WorkflowTask(taskDefinition = "...")`. Workflows which already run still
 reach the event. The worker of the send task serves them too, because the job type is the same.
 [Details](https://github.com/vanillabp/camunda8-adapter/blob/main/README.md#message-throw-events-and-message-end-events)
+
+## A task marked `implemented-externally` still gets a worker in 2.0
+
+This is a mistake in 2.0.0 and 2.0.1, and 2.1 corrects it. You mark a service, send, business rule or script task
+with `implemented-externally: true`, because a worker outside VanillaBP serves it. The start accepts that, but the
+adapter opens a worker for the job type all the same. The cluster hands a job to whoever asks first. So the adapter
+takes some of the jobs and finds no method for them. If the model writes no `retries` on the task, the workflow stops
+with an incident at once. Otherwise each such delivery costs one retry.
+
+No key alone prevents this. If you cannot wait for 2.1, there is one way, which we have not tried on a cluster:
+
+- Give the element an element template in the model (`zeebe:modelerTemplate`).
+- Set [`allow-connectors: true`](Configuration) for the process and remove the `implemented-externally` line. The adapter
+  then leaves every element with a template to somebody else.
+- Let the other worker ask for the job type exactly as the model writes it. It gets no prefix then.
+
+Workflows which already run stay on the old version of the model, so this does not help them.
 
 ## A job type written as an expression is refused where you claim the process
 
