@@ -27,6 +27,7 @@ looks like in VanillaBP.
 1. [A listener whose job type no method names needs a line where you claim the process](#a-listener-whose-job-type-no-method-names-needs-a-line-where-you-claim-the-process)
 1. [A user task a job worker serves is not accepted, and refused where you claim the process](#a-user-task-a-job-worker-serves-is-not-accepted-and-refused-where-you-claim-the-process)
 1. [Migrating instances from job-based user tasks](#migrating-instances-from-job-based-user-tasks)
+1. [A message throw or message end event is not served](#a-message-throw-or-message-end-event-is-not-served)
 1. [A job type written as an expression is refused where you claim the process](#a-job-type-written-as-an-expression-is-refused-where-you-claim-the-process)
 1. [A form reference written as an expression is refused where you claim the process](#a-form-reference-written-as-an-expression-is-refused-where-you-claim-the-process)
 1. [A native image decodes gzip and deflate only](#a-native-image-decodes-gzip-and-deflate-only)
@@ -507,6 +508,28 @@ What the start says about such a version, from the same measurement:
 
 The jobs of such user tasks are not counted as open tasks without a delivery record ("STORED STATE"): this adapter
 never delivers them, so no delivery can run a method a second time.
+
+## A message throw or message end event is not served
+
+In the Modeler you can give a message throw event and a message end event a job type, like a service task. The
+cluster creates a job for such an event, and the workflow waits there until a worker completes it. **In 2.0 a
+`@WorkflowTask` method cannot serve these events. VanillaBP 1 could do it.**
+
+What you see depends on your application:
+
+- **You have a method for the event.** Your application does not start. The message says that the method matches no
+  task. It does not name the event.
+- **You have no method for it.** Your application starts and says nothing. If no other worker completes the job, the
+  workflow waits at the event without an incident, see
+  [a job nobody fetches](Configuration#a-job-nobody-fetches).
+
+**Use a send task instead.** Draw a send task where the event is and give it the same job type. For a message end event,
+draw the send task and a plain end event behind it. Your method stays as it is, if it is found by its name or by
+`taskDefinition`. If it names the event with `@WorkflowTask(id = "...")`, change it to
+`@WorkflowTask(taskDefinition = "...")`.
+
+Workflows which already run stay on the old version of the model and still reach the event. The cluster hands out
+that job under the same job type, so the worker of the send task serves it too. For that, keep the job type.
 
 ## A job type written as an expression is refused where you claim the process
 
